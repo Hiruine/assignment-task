@@ -32,6 +32,11 @@ com.example.settlement
         └── relay         # Camel outbox polling relay
 ```
 
+### Domain purity (ArchUnit)
+
+An [ArchUnit test](src/test/java/com/example/settlement/domain/ArchitectureTest.java) enforces that `domain..` never references `adapter..`, Spring, JPA, Kafka, Camel, or
+RocketMQ packages. The build fails if the boundary is violated.
+
 ### Why two brokers?
 
 - **Kafka** — replayable ingestion log with consumer-group semantics. Event outcomes are keyed by `eventId` for per-event ordering.
@@ -80,6 +85,17 @@ SPRING_PROFILES_ACTIVE=real-mq ./gradlew bootRun
 ./gradlew verify     # all tests including E2E (requires Docker for Testcontainers)
 ```
 
+### Local integration testing (real brokers)
+
+Full runbook in [LOCAL_DEV.md](LOCAL_DEV.md). Quick path:
+
+```bash
+docker compose up -d                                  # Kafka + RocketMQ + dashboards
+SPRING_PROFILES_ACTIVE=real-mq ./gradlew bootRun      # app on host against real brokers
+```
+
+Dashboards: Kafka UI `:8089`, RocketMQ dashboard `:8088`, H2 console `/h2-console`.
+
 ### API
 
 ```bash
@@ -88,6 +104,12 @@ curl -X POST http://localhost:8080/api/v1/events/outcomes \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: my-unique-key" \
   -d '{"eventId":"match-001","eventName":"Championship Final","eventWinnerId":"team-a"}'
+
+# Inspect a bet (read-only test affordance)
+curl http://localhost:8080/api/v1/bets/bet-001
+
+# List bets by event
+curl http://localhost:8080/api/v1/bets?eventId=match-001
 ```
 
 The `Idempotency-Key` header is optional. If omitted, the server generates a UUID and returns it in the response header.

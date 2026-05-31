@@ -3,10 +3,9 @@ package com.example.settlement.adapter.out.persistence;
 import com.example.settlement.domain.model.Bet;
 import com.example.settlement.domain.model.BetStatus;
 import com.example.settlement.domain.port.out.BetRepository;
-import org.springframework.stereotype.Component;
-
 import java.util.List;
 import java.util.Optional;
+import org.springframework.stereotype.Component;
 
 @Component
 public class BetRepositoryAdapter implements BetRepository {
@@ -19,10 +18,14 @@ public class BetRepositoryAdapter implements BetRepository {
 
     @Override
     public List<Bet> findPendingByEventId(String eventId) {
-        return jpa.findByEventIdAndStatus(eventId, BetStatus.PENDING.name())
-                .stream()
-                .map(this::toDomain)
-                .toList();
+    return jpa.findByEventIdAndStatus(eventId, BetStatus.PENDING.name()).stream()
+        .map(this::toDomain)
+        .toList();
+  }
+
+  @Override
+  public List<Bet> findByEventId(String eventId) {
+    return jpa.findByEventId(eventId).stream().map(this::toDomain).toList();
     }
 
     @Override

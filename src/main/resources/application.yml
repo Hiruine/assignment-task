@@ -46,3 +46,9 @@ rocketmq:
   name-server: ${ROCKETMQ_NAME_SERVER:localhost:9876}
   producer:
     group: settlement-producer-group
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
