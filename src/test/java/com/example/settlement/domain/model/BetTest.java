@@ -1,11 +1,10 @@
 package com.example.settlement.domain.model;
 
-import org.junit.jupiter.api.Test;
-
-import java.math.BigDecimal;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.math.BigDecimal;
+import org.junit.jupiter.api.Test;
 
 class BetTest {
 
@@ -14,8 +13,8 @@ class BetTest {
                 new BigDecimal("100.00"), new BigDecimal("2.50"), BetStatus.PENDING);
     }
 
-    @Test
-    void settle_winPath_returnsWonResultAndTransitionsToSettledWon() {
+  @Test
+  void settleWinPathReturnsWonResultAndTransitionsToSettledWon() {
         Bet bet = createPendingBet("team-a");
         bet.markSettling();
 
@@ -28,8 +27,8 @@ class BetTest {
         assertThat(bet.getStatus()).isEqualTo(BetStatus.SETTLED_WON);
     }
 
-    @Test
-    void settle_lossPath_returnsLostResultAndTransitionsToSettledLost() {
+  @Test
+  void settleLossPathReturnsLostResultAndTransitionsToSettledLost() {
         Bet bet = createPendingBet("team-a");
         bet.markSettling();
 
@@ -40,8 +39,8 @@ class BetTest {
         assertThat(bet.getStatus()).isEqualTo(BetStatus.SETTLED_LOST);
     }
 
-    @Test
-    void settle_onAlreadyTerminalBet_isNoOp() {
+  @Test
+  void settleOnAlreadyTerminalBetIsNoOp() {
         Bet bet = createPendingBet("team-a");
         bet.markSettling();
         SettlementResult first = bet.settle("team-a");
@@ -53,8 +52,8 @@ class BetTest {
         assertThat(second.payout()).isEqualByComparingTo(first.payout());
     }
 
-    @Test
-    void settle_onTerminalLostBet_isNoOp() {
+  @Test
+  void settleOnTerminalLostBetIsNoOp() {
         Bet bet = createPendingBet("team-a");
         bet.markSettling();
         bet.settle("team-b");
@@ -66,16 +65,16 @@ class BetTest {
         assertThat(result.payout()).isEqualByComparingTo(BigDecimal.ZERO);
     }
 
-    @Test
-    void settle_onPendingBet_throwsIllegalState() {
+  @Test
+  void settleOnPendingBetThrowsIllegalState() {
         Bet bet = createPendingBet("team-a");
 
         assertThatThrownBy(() -> bet.settle("team-a"))
                 .isInstanceOf(IllegalStateException.class);
     }
 
-    @Test
-    void markSettling_onPendingBet_transitions() {
+  @Test
+  void markSettlingOnPendingBetTransitions() {
         Bet bet = createPendingBet("team-a");
 
         bet.markSettling();
@@ -83,8 +82,8 @@ class BetTest {
         assertThat(bet.getStatus()).isEqualTo(BetStatus.SETTLING);
     }
 
-    @Test
-    void markSettling_onNonPendingBet_throwsIllegalState() {
+  @Test
+  void markSettlingOnNonPendingBetThrowsIllegalState() {
         Bet bet = createPendingBet("team-a");
         bet.markSettling();
 
@@ -92,8 +91,8 @@ class BetTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
-    @Test
-    void markSettling_onTerminalBet_throwsIllegalState() {
+  @Test
+  void markSettlingOnTerminalBetThrowsIllegalState() {
         Bet bet = createPendingBet("team-a");
         bet.markSettling();
         bet.settle("team-a");
@@ -102,8 +101,8 @@ class BetTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
-    @Test
-    void betStatus_isTerminal_correctForAllStates() {
+  @Test
+  void betStatusIsTerminalCorrectForAllStates() {
         assertThat(BetStatus.PENDING.isTerminal()).isFalse();
         assertThat(BetStatus.SETTLING.isTerminal()).isFalse();
         assertThat(BetStatus.SETTLED_WON.isTerminal()).isTrue();

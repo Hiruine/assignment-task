@@ -1,21 +1,20 @@
 package com.example.settlement.domain.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import com.example.settlement.domain.model.*;
 import com.example.settlement.domain.port.out.BetRepository;
 import com.example.settlement.domain.port.out.OutboxStore;
+import java.math.BigDecimal;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.math.BigDecimal;
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class BetMatchingServiceTest {
@@ -32,8 +31,8 @@ class BetMatchingServiceTest {
         service = new BetMatchingService(betRepository, outboxStore);
     }
 
-    @Test
-    void process_matchesPendingBets_marksSettlingAndAppendsOutbox() {
+  @Test
+  void processMatchesPendingBetsMarksSettlingAndAppendsOutbox() {
         Bet bet1 = new Bet("bet-1", "event-1", "user-1", "team-a",
                 new BigDecimal("100"), new BigDecimal("2.5"), BetStatus.PENDING);
         Bet bet2 = new Bet("bet-2", "event-1", "user-2", "team-b",
@@ -56,8 +55,8 @@ class BetMatchingServiceTest {
         assertThat(commands.get(1).eventWinnerId()).isEqualTo("team-a");
     }
 
-    @Test
-    void process_noPendingBets_doesNothing() {
+  @Test
+  void processNoPendingBetsDoesNothing() {
         when(betRepository.findPendingByEventId("event-99")).thenReturn(List.of());
 
         service.process(new EventOutcome("event-99", "No Match", "team-x"));

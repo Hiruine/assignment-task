@@ -1,21 +1,20 @@
 package com.example.settlement.adapter.in.rest;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
 import com.example.settlement.domain.port.in.ReceiveEventOutcomeUseCase;
 import com.example.settlement.domain.port.out.IdempotencyStore;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.Optional;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(EventOutcomeController.class)
 class EventOutcomeControllerTest {
@@ -30,8 +29,8 @@ class EventOutcomeControllerTest {
     @MockitoBean
     private IdempotencyStore idempotencyStore;
 
-    @Test
-    void postOutcome_validRequest_returns202() throws Exception {
+  @Test
+  void postOutcomeValidRequestReturns202() throws Exception {
         when(idempotencyStore.getResponse(any())).thenReturn(Optional.empty());
 
         mockMvc.perform(post("/api/v1/events/outcomes")
@@ -45,8 +44,8 @@ class EventOutcomeControllerTest {
         verify(receiveEventOutcome).receive(any());
     }
 
-    @Test
-    void postOutcome_withIdempotencyKey_echoesKeyBack() throws Exception {
+  @Test
+  void postOutcomeWithIdempotencyKeyEchoesKeyBack() throws Exception {
         when(idempotencyStore.getResponse("my-key")).thenReturn(Optional.empty());
 
         mockMvc.perform(post("/api/v1/events/outcomes")
@@ -61,8 +60,8 @@ class EventOutcomeControllerTest {
         verify(receiveEventOutcome).receive(any());
     }
 
-    @Test
-    void postOutcome_duplicateKey_doesNotInvokePublisher() throws Exception {
+  @Test
+  void postOutcomeDuplicateKeyDoesNotInvokePublisher() throws Exception {
         when(idempotencyStore.getResponse("dup-key")).thenReturn(Optional.of("Event outcome accepted for processing"));
 
         mockMvc.perform(post("/api/v1/events/outcomes")

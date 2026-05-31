@@ -1,10 +1,15 @@
 package com.example.settlement.adapter.in.kafka;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
 import com.example.settlement.adapter.out.persistence.BetEntity;
 import com.example.settlement.adapter.out.persistence.BetJpaRepository;
 import com.example.settlement.adapter.out.persistence.OutboxJpaRepository;
 import com.example.settlement.domain.model.EventOutcome;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,16 +18,10 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.utility.DockerImageName;
-
-import java.math.BigDecimal;
-import java.util.concurrent.TimeUnit;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.awaitility.Awaitility.await;
 
 @SpringBootTest
 @Testcontainers
@@ -53,8 +52,8 @@ class KafkaIntegrationTest {
         outboxJpaRepository.deleteAll();
     }
 
-    @Test
-    void consumingOutcome_matchesBetsAndCreatesOutboxRows() throws Exception {
+  @Test
+  void consumingOutcomeMatchesBetsAndCreatesOutboxRows() throws Exception {
         betJpaRepository.save(new BetEntity("bet-k1", "event-k1", "user-1", "team-a",
                 new BigDecimal("100.00"), new BigDecimal("2.50"), "PENDING"));
         betJpaRepository.save(new BetEntity("bet-k2", "event-k1", "user-2", "team-b",
@@ -72,8 +71,8 @@ class KafkaIntegrationTest {
         });
     }
 
-    @Test
-    void duplicateOutcome_doesNotCreateAdditionalOutboxRows() throws Exception {
+  @Test
+  void duplicateOutcomeDoesNotCreateAdditionalOutboxRows() throws Exception {
         betJpaRepository.save(new BetEntity("bet-k3", "event-k2", "user-1", "team-c",
                 new BigDecimal("100.00"), new BigDecimal("2.00"), "PENDING"));
 

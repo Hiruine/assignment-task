@@ -1,20 +1,19 @@
 package com.example.settlement.adapter.out.persistence;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.example.settlement.domain.model.Bet;
 import com.example.settlement.domain.model.BetStatus;
 import com.example.settlement.domain.model.OutboxEntry;
 import com.example.settlement.domain.model.SettleBetCommand;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
 @Import({BetRepositoryAdapter.class, OutboxStoreAdapter.class, IdempotencyStoreAdapter.class,
@@ -30,8 +29,8 @@ class PersistenceAdapterTest {
     @Autowired
     private BetJpaRepository betJpa;
 
-    @Test
-    void betRepository_findPendingByEventId_returnsOnlyPendingBets() {
+  @Test
+  void betRepositoryFindPendingByEventIdReturnsOnlyPendingBets() {
         betJpa.save(new BetEntity("b1", "ev1", "u1", "t1",
                 new BigDecimal("100"), new BigDecimal("2.0"), "PENDING"));
         betJpa.save(new BetEntity("b2", "ev1", "u2", "t2",
@@ -47,8 +46,8 @@ class PersistenceAdapterTest {
         assertThat(result).extracting(Bet::getId).containsExactlyInAnyOrder("b1", "b3");
     }
 
-    @Test
-    void outboxStore_appendFindUnsentMarkSent_roundTrips() {
+  @Test
+  void outboxStoreAppendFindUnsentMarkSentRoundTrips() {
         SettleBetCommand cmd = new SettleBetCommand("cmd-1", "bet-1", "user-1", "ev-1", "winner");
         outboxStore.append("cmd-1", "bet-1", cmd);
 
@@ -61,8 +60,8 @@ class PersistenceAdapterTest {
         assertThat(outboxStore.findUnsent(10)).isEmpty();
     }
 
-    @Test
-    void outboxStore_recordFailure_incrementsAttempts() {
+  @Test
+  void outboxStoreRecordFailureIncrementsAttempts() {
         SettleBetCommand cmd = new SettleBetCommand("cmd-2", "bet-2", "user-2", "ev-2", "w");
         outboxStore.append("cmd-2", "bet-2", cmd);
 
@@ -73,8 +72,8 @@ class PersistenceAdapterTest {
         assertThat(outboxStore.findUnsent(10)).hasSize(1);
     }
 
-    @Test
-    void idempotencyStore_detectsRepeats() {
+  @Test
+  void idempotencyStoreDetectsRepeats() {
         assertThat(idempotencyStore.seen("key-1")).isFalse();
 
         idempotencyStore.remember("key-1", "response-1");
@@ -83,16 +82,16 @@ class PersistenceAdapterTest {
         assertThat(idempotencyStore.getResponse("key-1")).contains("response-1");
     }
 
-    @Test
-    void idempotencyStore_rememberTwice_doesNotOverwrite() {
+  @Test
+  void idempotencyStoreRememberTwiceDoesNotOverwrite() {
         idempotencyStore.remember("key-2", "first");
         idempotencyStore.remember("key-2", "second");
 
         assertThat(idempotencyStore.getResponse("key-2")).contains("first");
     }
 
-    @Test
-    void betRepository_saveAndFind_roundTrips() {
+  @Test
+  void betRepositorySaveAndFindRoundTrips() {
         Bet bet = new Bet("b10", "ev10", "u10", "team-x",
                 new BigDecimal("300"), new BigDecimal("1.75"), BetStatus.PENDING);
         betRepository.save(bet);

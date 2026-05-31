@@ -1,9 +1,17 @@
 package com.example.settlement;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.example.settlement.adapter.out.persistence.BetEntity;
 import com.example.settlement.adapter.out.persistence.BetJpaRepository;
 import com.example.settlement.adapter.out.persistence.OutboxJpaRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,19 +22,10 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.utility.DockerImageName;
-
-import java.math.BigDecimal;
-import java.util.Map;
-import java.util.concurrent.TimeUnit;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.awaitility.Awaitility.await;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -58,8 +57,8 @@ class EndToEndTest {
         outboxJpaRepository.deleteAll();
     }
 
-    @Test
-    void fullPipeline_postOutcome_settlesBetsEndToEnd() throws Exception {
+  @Test
+  void fullPipelinePostOutcomeSettlesBetsEndToEnd() throws Exception {
         betJpaRepository.save(new BetEntity("bet-e2e-1", "event-e2e", "user-1", "team-a",
                 new BigDecimal("100.00"), new BigDecimal("2.50"), "PENDING"));
         betJpaRepository.save(new BetEntity("bet-e2e-2", "event-e2e", "user-2", "team-b",
@@ -87,8 +86,8 @@ class EndToEndTest {
         assertThat(sentCount).isEqualTo(2);
     }
 
-    @Test
-    void duplicateDelivery_doesNotSettleBetTwice() throws Exception {
+  @Test
+  void duplicateDeliveryDoesNotSettleBetTwice() throws Exception {
         betJpaRepository.save(new BetEntity("bet-dup", "event-dup", "user-1", "team-x",
                 new BigDecimal("100.00"), new BigDecimal("2.00"), "PENDING"));
 
