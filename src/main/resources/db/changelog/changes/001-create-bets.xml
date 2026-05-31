@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="001-create-bets" author="settlement-service">
+        <createTable tableName="bets">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="event_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="predicted_winner_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="stake" type="DECIMAL(12, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="odds" type="DECIMAL(8, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="ENUM('PENDING', 'SETTLING', 'SETTLED_WON', 'SETTLED_LOST')">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <rollback>
+            <dropTable tableName="bets"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

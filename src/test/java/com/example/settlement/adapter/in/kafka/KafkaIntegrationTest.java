@@ -48,6 +48,7 @@ class KafkaIntegrationTest {
     @DynamicPropertySource
     static void kafkaProperties(DynamicPropertyRegistry registry) {
         registry.add("spring.kafka.bootstrap-servers", kafka::getBootstrapServers);
+        registry.add("spring.datasource.url", () -> "jdbc:h2:mem:kafkaitdb;DB_CLOSE_DELAY=-1");
     }
 
     @Autowired
