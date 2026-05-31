@@ -1,0 +1,14 @@
+package com.example.settlement;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication(exclude = {
+        org.apache.rocketmq.spring.autoconfigure.RocketMQAutoConfiguration.class
+})
+public class SettlementApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(SettlementApplication.class, args);
+    }
+}
