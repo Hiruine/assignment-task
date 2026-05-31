@@ -35,20 +35,22 @@ public class SettlementCommandRocketMqConsumer implements RocketMQListener<Strin
     @Override
     @Transactional
     public void onMessage(String message) {
+        SettleBetCommand command;
         try {
-            SettleBetCommand command = objectMapper.readValue(message, SettleBetCommand.class);
-            String idempotencyKey = "rmq:" + command.commandId();
-
-            if (idempotencyStore.seen(idempotencyKey)) {
-                log.info("Duplicate settlement command skipped: commandId={}", command.commandId());
-                return;
-            }
-
-            log.info("Processing settlement: commandId={}, betId={}", command.commandId(), command.betId());
-            settleBetUseCase.settle(command);
-            idempotencyStore.remember(idempotencyKey, null);
+            command = objectMapper.readValue(message, SettleBetCommand.class);
         } catch (JsonProcessingException e) {
-            throw new RuntimeException("Failed to deserialize SettleBetCommand", e);
+            log.error("Malformed settlement command, discarding: {}", message, e);
+            return;
         }
+
+        String idempotencyKey = "rmq:" + command.commandId();
+        if (idempotencyStore.seen(idempotencyKey)) {
+            log.info("Duplicate settlement command skipped: commandId={}", command.commandId());
+            return;
+        }
+
+        log.info("Processing settlement: commandId={}, betId={}", command.commandId(), command.betId());
+        settleBetUseCase.settle(command);
+        idempotencyStore.remember(idempotencyKey, null);
     }
 }

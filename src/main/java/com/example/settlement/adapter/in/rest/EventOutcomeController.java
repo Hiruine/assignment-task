@@ -1,11 +1,17 @@
 package com.example.settlement.adapter.in.rest;
 
+import com.example.settlement.adapter.in.rest.dto.EventOutcomeRequest;
+import com.example.settlement.adapter.in.rest.dto.EventOutcomeResponse;
 import com.example.settlement.domain.model.EventOutcome;
 import com.example.settlement.domain.port.in.ReceiveEventOutcomeUseCase;
 import com.example.settlement.domain.port.out.IdempotencyStore;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Optional;
 import java.util.UUID;

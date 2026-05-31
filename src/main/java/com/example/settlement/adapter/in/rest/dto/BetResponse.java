@@ -1,4 +1,4 @@
-package com.example.settlement.adapter.in.rest;
+package com.example.settlement.adapter.in.rest.dto;
 
 import java.math.BigDecimal;
 

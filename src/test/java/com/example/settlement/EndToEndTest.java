@@ -38,7 +38,7 @@ class EndToEndTest {
 
     @Container
     static KafkaContainer kafka = new KafkaContainer(
-            DockerImageName.parse("apache/kafka-native:latest"));
+        DockerImageName.parse("apache/kafka:3.8.0"));
 
     @DynamicPropertySource
     static void kafkaProperties(DynamicPropertyRegistry registry) {
