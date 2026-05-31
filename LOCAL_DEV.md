@@ -10,7 +10,8 @@ Goal: run the service against **real Kafka and RocketMQ in Docker** (not the moc
 App runs on the **host** (`./gradlew bootRun`); brokers run in **Docker**. Brokers must advertise **host-reachable** addresses:
 
 - **Kafka** advertises `localhost:9092` to host clients (dual-listener setup: `PLAINTEXT` internal on `kafka:29092`, `PLAINTEXT_HOST` external on `localhost:9092`).
-- **RocketMQ** nameserver hands the client a broker address; the broker registers `brokerIP1 = 127.0.0.1` so the host app can reach it via published ports.
+- **RocketMQ** nameserver hands the client a broker address; the broker registers `brokerIP1 = host.docker.internal` so both the host app and other containers (e.g. the
+  dashboard) can reach it via published ports.
 - **RocketMQ broker** defaults to `-Xmx8g`; overridden to ~512m via `JAVA_OPT_EXT` in docker-compose.
 
 ---
@@ -47,7 +48,14 @@ docker compose exec broker sh mqadmin updateTopic \
   -n namesrv:9876 -c DefaultCluster -t bet-settlements
 ```
 
-Verify in Kafka UI (`http://localhost:8089`) and the RocketMQ dashboard (`http://localhost:8088`).
+Verify in Kafka UI ([http://localhost:8089](http://localhost:8089)) and the RocketMQ dashboard ([http://localhost:8088](http://localhost:8088)).
+
+**If a dashboard doesn't load**, check `docker compose logs <service>` for the failing container:
+
+- **Kafka UI not loading** → Kafka isn't healthy yet. Wait for the healthcheck to pass (`docker compose ps`).
+- **RocketMQ dashboard not loading** → the image may have changed its internal port. Check `docker compose logs rocketmq-dashboard` for the actual Tomcat port (e.g.
+  `Tomcat started on port 8082`) and update the port mapping in `docker-compose.yml` accordingly.
+- **RocketMQ dashboard shows no broker** → broker crashed on startup (usually OOM) or registered with an unreachable IP. Check `docker compose logs broker`.
 
 ## Start the app against real brokers
 
@@ -144,6 +152,11 @@ The DB is in-memory — restarting the app reseeds clean bets.
 
 - **Kafka "connection refused" from host** → advertised listeners. The dual `PLAINTEXT`/`PLAINTEXT_HOST` split is mandatory when clients live both inside and outside
   Docker.
-- **RocketMQ `sendDefaultImpl ... timeout`** → `brokerIP1`. The nameserver returned the broker's internal IP; `brokerIP1=127.0.0.1` fixes it.
+- **RocketMQ `sendDefaultImpl ... timeout` or dashboard `RemotingConnectException: connect to 127.0.0.1:10909 failed`** → `brokerIP1`. The broker registers this IP with
+  the nameserver; every client (host app, dashboard container) gets it back and connects to it. `brokerIP1=127.0.0.1` works for the host app but fails for containers (
+  they'd connect to themselves). `brokerIP1=host.docker.internal` works for both on Docker Desktop (Windows/Mac) — it resolves to the host from inside containers and to
+  `127.0.0.1` from the host.
 - **RocketMQ broker OOM** → default `-Xmx8g`. The `JAVA_OPT_EXT` heap override in docker-compose fixes it.
 - **`broker.conf` not found** → mounted to `/etc/rocketmq/broker.conf` with `-c` flag to avoid versioned path issues.
+- **Git Bash on Windows mangles paths in `docker compose exec`** → Git Bash (MSYS2) converts `/opt/kafka/...` to `C:/Program Files/Git/opt/kafka/...`. Fix: prefix with
+  `MSYS_NO_PATHCONV=1`, or use PowerShell instead.

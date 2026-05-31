@@ -19,6 +19,9 @@ spring:
     console:
       enabled: true
       path: /h2-console
+  threads:
+    virtual:
+      enabled: true
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
