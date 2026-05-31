@@ -6,10 +6,7 @@
             http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
 
     <!--
-      Demo data for local/manual runs, loaded from a CSV file (not code).
-      Gated by the "seed" context: the app activates it (spring.liquibase.contexts=seed)
-      while slice/integration tests leave it off so their fixtures stay deterministic.
-      id is omitted so the IDENTITY column assigns 1..4 on a fresh database.
+      Demo data for local/manual runs, loaded from a CSV file.
     -->
     <changeSet id="004-seed-bets" author="settlement-service" context="seed">
         <loadData tableName="bets"

@@ -10,37 +10,10 @@ REST → Kafka(event-outcomes) → matching → outbox → RocketMQ(bet-settleme
 
 **Hexagonal (ports & adapters) + DDD.** The domain core is pure Java with no framework imports. Adapters translate between transport protocols and domain ports.
 
-```
-com.example.settlement
-├── domain                # pure: no framework imports
-│   ├── model             # Bet (aggregate), EventOutcome, SettleBetCommand, SettlementResult, BetStatus
-│   ├── service           # BetMatchingService, SettlementService, EventOutcomeService
-│   └── port
-│       ├── in            # ReceiveEventOutcomeUseCase, ProcessEventOutcomeUseCase, SettleBetUseCase
-│       └── out           # BetRepository, OutboxStore, IdempotencyStore, EventOutcomePublisher,
-│                         #   SettlementCommandPublisher
-└── adapter
-    ├── config            # DomainConfig (wires domain services), RocketMqConfig
-    ├── in
-    │   ├── rest          # EventOutcomeController + DTOs, Idempotency-Key handling
-    │   ├── kafka         # event-outcomes consumer + error handler config
-    │   └── rocketmq      # bet-settlements consumer (real-mq profile only)
-    └── out
-        ├── persistence   # JPA entities, repository/outbox/idempotency impls, DataSeeder
-        ├── kafka         # Kafka producer (EventOutcomeKafkaPublisher)
-        ├── rocketmq      # real + mock SettlementCommandPublisher impls
-        └── relay         # Camel outbox polling relay
-```
-
 ### Domain purity (ArchUnit)
 
 An [ArchUnit test](src/test/java/com/example/settlement/domain/ArchitectureTest.java) enforces that `domain..` never references `adapter..`, Spring, JPA, Kafka, Camel, or
 RocketMQ packages. The build fails if the boundary is violated.
-
-### Why two brokers?
-
-- **Kafka** — replayable ingestion log with consumer-group semantics. Event outcomes are keyed by `eventId` for per-event ordering.
-- **RocketMQ** — reliable point-to-point settlement commands with built-in retry and DLQ support.
 
 ### Event-driven choreography
 
@@ -105,9 +78,6 @@ curl -X POST http://localhost:8080/api/v1/events/outcomes \
   -H "Idempotency-Key: my-unique-key" \
   -d '{"eventId":1,"eventName":"Championship Final","eventWinnerId":1}'
 
-# Inspect a bet (read-only test affordance)
-curl http://localhost:8080/api/v1/bets/1
-
 # List bets by event
 curl http://localhost:8080/api/v1/bets?eventId=1
 ```
@@ -116,12 +86,12 @@ The `Idempotency-Key` header is optional. If omitted, the server generates a UUI
 
 ### Seeded demo data
 
-| Bet ID | Event ID | User ID | Predicted Winner ID | Stake  | Odds |
-|--------|----------|---------|---------------------|--------|------|
-| 1      | 1        | 1       | 1                   | 100.00 | 2.50 |
-| 2      | 1        | 2       | 2                   | 50.00  | 1.80 |
-| 3      | 2        | 1       | 3                   | 200.00 | 3.00 |
-| 4      | 2        | 3       | 4                   | 75.00  | 2.00 |
+| Event ID | User ID | Predicted Winner ID | Stake  | Odds |
+|----------|---------|---------------------|--------|------|
+| 1        | 1       | 1                   | 100.00 | 2.50 |
+| 1        | 2       | 2                   | 50.00  | 1.80 |
+| 2        | 1       | 3                   | 200.00 | 3.00 |
+| 2        | 3       | 4                   | 75.00  | 2.00 |
 
 POST an outcome for event `1` with `eventWinnerId: 1` → bet 1 settles as WON (payout 250.00), bet 2 settles as LOST (payout 0).
 
@@ -136,13 +106,6 @@ POST an outcome for event `1` with `eventWinnerId: 1` → bet 1 settles as WON (
 The `commandId` is generated when the outbox row is inserted and travels end-to-end through RocketMQ.
 
 **Caveat:** An auto-generated `Idempotency-Key` (when the header is absent) only dedupes when the client resends the *same key*. A retry that omits the header gets a fresh key and is treated as a new request — the Kafka consumer dedup on `eventId` is the real protection against duplicate fan-out.
-
-## Atomicity & failure handling
-
-- **Matching transaction:** The bet status write (`PENDING → SETTLING`) and outbox insert share one `@Transactional` method. Both commit or both roll back.
-- **Settlement transaction:** The terminal state write (`SETTLING → SETTLED_WON/LOST`) and optional wallet credit share one transaction.
-- **Kafka error handling:** `DefaultErrorHandler` with `DeadLetterPublishingRecoverer` — retries 3 times, then routes to a dead-letter topic. The offset only advances after the transaction commits.
-- **Camel relay:** Redelivery policy with 3 retries. Failed entries have their `attempts` counter incremented; entries with `attempts >= 5` are skipped.
 
 ## Bet lifecycle
 

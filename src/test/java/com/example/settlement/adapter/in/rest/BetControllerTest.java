@@ -13,7 +13,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Optional;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.Mockito.when;
@@ -30,44 +29,6 @@ class BetControllerTest {
 
   @MockitoBean
   private BetRepository betRepository;
-
-  @Test
-  void getBetByIdReturnsWonBetWithComputedPayout() throws Exception {
-    Bet bet = new Bet(1L, 100L, 10L, 1L,
-        new BigDecimal("100"), new BigDecimal("2.50"), BetStatus.SETTLED_WON);
-    when(betRepository.findById(1L)).thenReturn(Optional.of(bet));
-
-    mockMvc.perform(get("/api/v1/bets/{betId}", 1L))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.id").value(1))
-        .andExpect(jsonPath("$.eventId").value(100))
-        .andExpect(jsonPath("$.userId").value(10))
-        .andExpect(jsonPath("$.predictedWinnerId").value(1))
-        .andExpect(jsonPath("$.status").value("SETTLED_WON"))
-        .andExpect(jsonPath("$.stake").value(100))
-        .andExpect(jsonPath("$.odds").value(2.50))
-        .andExpect(jsonPath("$.payout").value(250.0));
-  }
-
-  @Test
-  void getBetByIdPendingHasNullPayout() throws Exception {
-    Bet bet = new Bet(2L, 100L, 10L, 1L,
-        new BigDecimal("100"), new BigDecimal("2.50"), BetStatus.PENDING);
-    when(betRepository.findById(2L)).thenReturn(Optional.of(bet));
-
-    mockMvc.perform(get("/api/v1/bets/{betId}", 2L))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("PENDING"))
-        .andExpect(jsonPath("$.payout").isEmpty());
-  }
-
-  @Test
-  void getBetByIdNotFoundReturns404() throws Exception {
-    when(betRepository.findById(99L)).thenReturn(Optional.empty());
-
-    mockMvc.perform(get("/api/v1/bets/{betId}", 99L))
-        .andExpect(status().isNotFound());
-  }
 
   @Test
   void getBetsByEventReturnsMappedList() throws Exception {

@@ -7,7 +7,7 @@ Goal: run the service against **real Kafka and RocketMQ in Docker** (not the moc
 
 ## Topology
 
-App runs on the **host** (`./gradlew bootRun`); brokers run in **Docker**. Brokers must advertise **host-reachable** addresses:
+App runs on the **host**; brokers run in **Docker**. Brokers must advertise **host-reachable** addresses:
 
 - **Kafka** advertises `localhost:9092` to host clients (dual-listener setup: `PLAINTEXT` internal on `kafka:29092`, `PLAINTEXT_HOST` external on `localhost:9092`).
 - **RocketMQ** nameserver hands the client a broker address; the broker registers `brokerIP1 = host.docker.internal` so both the host app and other containers (e.g. the
@@ -62,9 +62,6 @@ Verify in Kafka UI ([http://localhost:8089](http://localhost:8089)) and the Rock
 ```bash
 SPRING_PROFILES_ACTIVE=real-mq ./gradlew bootRun
 ```
-
-Confirm in logs: Kafka consumer joined group, RocketMQ producer/consumer started against `localhost:9876`, seeded bets loaded as `PENDING`.
-
 ## Tail the two topics (separate terminals)
 
 ```bash

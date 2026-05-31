@@ -11,5 +11,5 @@
     <include file="changes/003-create-idempotency.xml" relativeToChangelogFile="true"/>
 
     <!-- Demo seed data (only runs when the "seed" context is active). -->
-    <include file="changes/004-seed-bets.xml" relativeToChangelogFile="true"/>
+    <include file="data/seed-bets.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>
