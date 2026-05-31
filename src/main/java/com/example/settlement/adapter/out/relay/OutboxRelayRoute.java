@@ -33,7 +33,7 @@ public class OutboxRelayRoute extends RouteBuilder {
 
         from("timer:outbox-relay?period=1000")
                 .routeId("outbox-relay")
-                .to("sql:SELECT id, aggregate_id, payload FROM outbox " +
+            .to("sql:SELECT id, command_id, payload FROM outbox " +
                         "WHERE status = 'PENDING' AND attempts < 5 " +
                         "ORDER BY created_at ASC " +
                         "FETCH FIRST 10 ROWS ONLY")
@@ -45,22 +45,23 @@ public class OutboxRelayRoute extends RouteBuilder {
     @SuppressWarnings("unchecked")
     private void publishEntry(Exchange exchange) {
         Map<String, Object> row = exchange.getIn().getBody(Map.class);
-        String id = (String) row.get("ID");
+      Long id = ((Number) row.get("ID")).longValue();
+      String commandId = (String) row.get("COMMAND_ID");
         String payload = (String) row.get("PAYLOAD");
         exchange.getIn().setHeader("outboxId", id);
-        publisher.publish(id, payload);
-        log.debug("Relayed outbox entry: id={}", id);
+      publisher.publish(commandId, payload);
+      log.debug("Relayed outbox entry: id={}, commandId={}", id, commandId);
     }
 
     private void handleDeadLetter(Exchange exchange) {
-        String id = exchange.getIn().getHeader("outboxId", String.class);
+      Long id = exchange.getIn().getHeader("outboxId", Long.class);
         if (id != null) {
             exchange.getIn().setBody(Map.of("outboxId", id));
         }
     }
 
     private void logRedelivery(Exchange exchange) {
-        String id = exchange.getIn().getHeader("outboxId", String.class);
+      Long id = exchange.getIn().getHeader("outboxId", Long.class);
         int attempt = exchange.getIn().getHeader(Exchange.REDELIVERY_COUNTER, 0, Integer.class);
         log.warn("Retrying outbox entry id={}, attempt={}", id, attempt);
     }

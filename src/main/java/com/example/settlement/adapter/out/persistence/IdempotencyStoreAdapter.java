@@ -1,5 +1,7 @@
 package com.example.settlement.adapter.out.persistence;
 
+import com.example.settlement.adapter.out.persistence.entity.IdempotencyEntity;
+import com.example.settlement.adapter.out.persistence.repository.IdempotencyJpaRepository;
 import com.example.settlement.domain.port.out.IdempotencyStore;
 import org.springframework.stereotype.Component;
 

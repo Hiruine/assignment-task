@@ -4,15 +4,15 @@ import java.math.BigDecimal;
 
 public class Bet {
 
-    private final String id;
-    private final String eventId;
-    private final String userId;
-    private final String predictedWinnerId;
+    private final Long id;
+    private final Long eventId;
+    private final Long userId;
+    private final Long predictedWinnerId;
     private final BigDecimal stake;
     private final BigDecimal odds;
     private BetStatus status;
 
-    public Bet(String id, String eventId, String userId, String predictedWinnerId,
+    public Bet(Long id, Long eventId, Long userId, Long predictedWinnerId,
                BigDecimal stake, BigDecimal odds, BetStatus status) {
         this.id = id;
         this.eventId = eventId;
@@ -30,7 +30,7 @@ public class Bet {
         this.status = BetStatus.SETTLING;
     }
 
-    public SettlementResult settle(String eventWinnerId) {
+    public SettlementResult settle(Long eventWinnerId) {
         if (status.isTerminal()) {
             BigDecimal payout = status == BetStatus.SETTLED_WON
                     ? stake.multiply(odds)
@@ -46,10 +46,21 @@ public class Bet {
         return new SettlementResult(id, userId, status, payout);
     }
 
-    public String getId() { return id; }
-    public String getEventId() { return eventId; }
-    public String getUserId() { return userId; }
-    public String getPredictedWinnerId() { return predictedWinnerId; }
+    public Long getId() {
+        return id;
+    }
+
+    public Long getEventId() {
+        return eventId;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public Long getPredictedWinnerId() {
+        return predictedWinnerId;
+    }
     public BigDecimal getStake() { return stake; }
     public BigDecimal getOdds() { return odds; }
     public BetStatus getStatus() { return status; }

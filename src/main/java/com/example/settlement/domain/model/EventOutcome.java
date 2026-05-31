@@ -1,4 +1,4 @@
 package com.example.settlement.domain.model;
 
-public record EventOutcome(String eventId, String eventName, String eventWinnerId) {
+public record EventOutcome(Long eventId, String eventName, Long eventWinnerId) {
 }

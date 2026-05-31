@@ -1,17 +1,11 @@
 package com.example.settlement;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.awaitility.Awaitility.await;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import com.example.settlement.adapter.out.persistence.BetEntity;
-import com.example.settlement.adapter.out.persistence.BetJpaRepository;
-import com.example.settlement.adapter.out.persistence.OutboxJpaRepository;
+import com.example.settlement.adapter.out.persistence.entity.BetEntity;
+import com.example.settlement.adapter.out.persistence.repository.BetJpaRepository;
+import com.example.settlement.adapter.out.persistence.repository.OutboxJpaRepository;
+import com.example.settlement.domain.model.BetStatus;
+import com.example.settlement.domain.model.OutboxStatus;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.math.BigDecimal;
-import java.util.Map;
-import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +20,15 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.utility.DockerImageName;
+
+import java.math.BigDecimal;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -59,13 +62,13 @@ class EndToEndTest {
 
   @Test
   void fullPipelinePostOutcomeSettlesBetsEndToEnd() throws Exception {
-        betJpaRepository.save(new BetEntity("bet-e2e-1", "event-e2e", "user-1", "team-a",
-                new BigDecimal("100.00"), new BigDecimal("2.50"), "PENDING"));
-        betJpaRepository.save(new BetEntity("bet-e2e-2", "event-e2e", "user-2", "team-b",
-                new BigDecimal("50.00"), new BigDecimal("1.80"), "PENDING"));
+    BetEntity saved1 = betJpaRepository.save(new BetEntity(100L, 10L, 1L,
+        new BigDecimal("100.00"), new BigDecimal("2.50"), BetStatus.PENDING));
+    BetEntity saved2 = betJpaRepository.save(new BetEntity(100L, 20L, 2L,
+        new BigDecimal("50.00"), new BigDecimal("1.80"), BetStatus.PENDING));
 
         String body = objectMapper.writeValueAsString(
-                Map.of("eventId", "event-e2e", "eventName", "E2E Match", "eventWinnerId", "team-a"));
+            Map.of("eventId", 100, "eventName", "E2E Match", "eventWinnerId", 1));
 
         mockMvc.perform(post("/api/v1/events/outcomes")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -73,26 +76,26 @@ class EndToEndTest {
                 .andExpect(status().isAccepted());
 
         await().atMost(30, TimeUnit.SECONDS).pollInterval(500, TimeUnit.MILLISECONDS).untilAsserted(() -> {
-            BetEntity bet1 = betJpaRepository.findById("bet-e2e-1").orElseThrow();
-            BetEntity bet2 = betJpaRepository.findById("bet-e2e-2").orElseThrow();
-            assertThat(bet1.getStatus()).isEqualTo("SETTLED_WON");
-            assertThat(bet2.getStatus()).isEqualTo("SETTLED_LOST");
+          BetEntity bet1 = betJpaRepository.findById(saved1.getId()).orElseThrow();
+          BetEntity bet2 = betJpaRepository.findById(saved2.getId()).orElseThrow();
+          assertThat(bet1.getStatus()).isEqualTo(BetStatus.SETTLED_WON);
+          assertThat(bet2.getStatus()).isEqualTo(BetStatus.SETTLED_LOST);
         });
 
-        assertThat(outboxJpaRepository.findByStatusOrderByCreatedAtAsc("PENDING")).isEmpty();
+    assertThat(outboxJpaRepository.findByStatusOrderByCreatedAtAsc(OutboxStatus.PENDING)).isEmpty();
         long sentCount = outboxJpaRepository.findAll().stream()
-                .filter(e -> "SENT".equals(e.getStatus()))
+            .filter(e -> OutboxStatus.SENT.equals(e.getStatus()))
                 .count();
         assertThat(sentCount).isEqualTo(2);
     }
 
   @Test
   void duplicateDeliveryDoesNotSettleBetTwice() throws Exception {
-        betJpaRepository.save(new BetEntity("bet-dup", "event-dup", "user-1", "team-x",
-                new BigDecimal("100.00"), new BigDecimal("2.00"), "PENDING"));
+    BetEntity saved = betJpaRepository.save(new BetEntity(200L, 10L, 5L,
+        new BigDecimal("100.00"), new BigDecimal("2.00"), BetStatus.PENDING));
 
         String body = objectMapper.writeValueAsString(
-                Map.of("eventId", "event-dup", "eventName", "Dup Match", "eventWinnerId", "team-x"));
+            Map.of("eventId", 200, "eventName", "Dup Match", "eventWinnerId", 5));
 
         String idempotencyKey = "e2e-dup-key";
         mockMvc.perform(post("/api/v1/events/outcomes")
@@ -102,8 +105,8 @@ class EndToEndTest {
                 .andExpect(status().isAccepted());
 
         await().atMost(30, TimeUnit.SECONDS).pollInterval(500, TimeUnit.MILLISECONDS).untilAsserted(() -> {
-            BetEntity bet = betJpaRepository.findById("bet-dup").orElseThrow();
-            assertThat(bet.getStatus()).isEqualTo("SETTLED_WON");
+          BetEntity bet = betJpaRepository.findById(saved.getId()).orElseThrow();
+          assertThat(bet.getStatus()).isEqualTo(BetStatus.SETTLED_WON);
         });
 
         mockMvc.perform(post("/api/v1/events/outcomes")

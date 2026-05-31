@@ -6,7 +6,7 @@ import com.example.settlement.domain.model.SettleBetCommand;
 import java.util.List;
 
 public interface OutboxStore {
-    void append(String id, String aggregateId, SettleBetCommand command);
+    void append(String id, Long aggregateId, SettleBetCommand command);
     List<OutboxEntry> findUnsent(int limit);
     void markSent(String id);
     void recordFailure(String id);

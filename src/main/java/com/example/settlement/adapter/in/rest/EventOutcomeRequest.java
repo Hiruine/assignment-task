@@ -1,4 +1,4 @@
 package com.example.settlement.adapter.in.rest;
 
-public record EventOutcomeRequest(String eventId, String eventName, String eventWinnerId) {
+public record EventOutcomeRequest(Long eventId, String eventName, Long eventWinnerId) {
 }

@@ -8,7 +8,6 @@ import com.example.settlement.domain.port.out.BetRepository;
 import com.example.settlement.domain.port.out.OutboxStore;
 
 import java.util.List;
-import java.util.UUID;
 
 public class BetMatchingService implements ProcessEventOutcomeUseCase {
 
@@ -27,13 +26,13 @@ public class BetMatchingService implements ProcessEventOutcomeUseCase {
             bet.markSettling();
             betRepository.save(bet);
 
-            String commandId = UUID.randomUUID().toString();
+            String commandId = "settle:" + outcome.eventId() + ":" + bet.getId();
             SettleBetCommand command = new SettleBetCommand(
-                    commandId,
-                    bet.getId(),
-                    bet.getUserId(),
-                    bet.getEventId(),
-                    outcome.eventWinnerId()
+                commandId,
+                bet.getId(),
+                bet.getUserId(),
+                bet.getEventId(),
+                outcome.eventWinnerId()
             );
             outboxStore.append(commandId, bet.getId(), command);
         }

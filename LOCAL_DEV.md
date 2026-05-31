@@ -81,28 +81,28 @@ docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh \
 curl -i -X POST http://localhost:8080/api/v1/events/outcomes \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: demo-001" \
-  -d '{"eventId":"match-001","eventName":"Final","eventWinnerId":"team-a"}'
+  -d '{"eventId":1,"eventName":"Final","eventWinnerId":1}'
 ```
 
 Walk the chain:
 
 1. Response is `202 Accepted`; echoed `Idempotency-Key` header present.
-2. `event-outcomes` consumer terminal shows the message (keyed by `match-001`).
+2. `event-outcomes` consumer terminal shows the message (keyed by `1`).
 3. App logs: consumer received → matched N bets → marked `SETTLING` → wrote N outbox rows.
 4. RocketMQ dashboard: N messages on `bet-settlements`.
 5. App logs: relay published + marked `SENT` → consumer settled → `WON`/`LOST`.
 6. Verify terminal state:
    ```bash
-   curl http://localhost:8080/api/v1/bets/bet-001   # SETTLED_WON, payout 250.00
-   curl http://localhost:8080/api/v1/bets/bet-002   # SETTLED_LOST, payout 0
+   curl http://localhost:8080/api/v1/bets/1   # SETTLED_WON, payout 250.00
+   curl http://localhost:8080/api/v1/bets/2   # SETTLED_LOST, payout 0
    ```
    H2 console at `/h2-console` shows outbox rows `SENT`.
 
 ## Idempotency drills
 
 - **Same key replay:** repeat the POST with `Idempotency-Key: demo-001`. Expect `202` replayed, **no** new `event-outcomes` message, no double settle. (REST layer.)
-- **Same event, new key:** POST with `Idempotency-Key: demo-002`, same body. A new Kafka message **is** published, but the consumer dedupes on `eventId=match-001` → **no
-  ** new outbox rows, bets unchanged. (Kafka-consumer layer.)
+- **Same event, new key:** POST with `Idempotency-Key: demo-002`, same body. A new Kafka message **is** published, but the consumer dedupes on `eventId=1` → **no** new
+  outbox rows, bets unchanged. (Kafka-consumer layer.)
 - **Terminal no-op:** confirm an already-settled bet never flips again — the aggregate invariant is the backstop.
 
 ## Failure drill (outbox decoupling)

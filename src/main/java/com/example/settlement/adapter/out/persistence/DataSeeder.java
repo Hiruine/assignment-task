@@ -1,5 +1,8 @@
 package com.example.settlement.adapter.out.persistence;
 
+import com.example.settlement.adapter.out.persistence.entity.BetEntity;
+import com.example.settlement.adapter.out.persistence.repository.BetJpaRepository;
+import com.example.settlement.domain.model.BetStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -23,14 +26,14 @@ public class DataSeeder implements CommandLineRunner {
             return;
         }
 
-        betJpaRepository.save(new BetEntity("bet-001", "match-001", "user-001", "team-a",
-                new BigDecimal("100.00"), new BigDecimal("2.50"), "PENDING"));
-        betJpaRepository.save(new BetEntity("bet-002", "match-001", "user-002", "team-b",
-                new BigDecimal("50.00"), new BigDecimal("1.80"), "PENDING"));
-        betJpaRepository.save(new BetEntity("bet-003", "match-002", "user-001", "team-c",
-                new BigDecimal("200.00"), new BigDecimal("3.00"), "PENDING"));
-        betJpaRepository.save(new BetEntity("bet-004", "match-002", "user-003", "team-d",
-                new BigDecimal("75.00"), new BigDecimal("2.00"), "PENDING"));
+        betJpaRepository.save(new BetEntity(1L, 1L, 1L,
+            new BigDecimal("100.00"), new BigDecimal("2.50"), BetStatus.PENDING));
+        betJpaRepository.save(new BetEntity(1L, 2L, 2L,
+            new BigDecimal("50.00"), new BigDecimal("1.80"), BetStatus.PENDING));
+        betJpaRepository.save(new BetEntity(2L, 1L, 3L,
+            new BigDecimal("200.00"), new BigDecimal("3.00"), BetStatus.PENDING));
+        betJpaRepository.save(new BetEntity(2L, 3L, 4L,
+            new BigDecimal("75.00"), new BigDecimal("2.00"), BetStatus.PENDING));
 
         log.info("Seeded {} demo bets", betJpaRepository.count());
     }

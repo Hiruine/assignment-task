@@ -28,7 +28,7 @@ public class EventOutcomeKafkaPublisher implements EventOutcomePublisher {
     public void publish(EventOutcome outcome) {
         try {
             String value = objectMapper.writeValueAsString(outcome);
-            kafkaTemplate.send(TOPIC, outcome.eventId(), value);
+            kafkaTemplate.send(TOPIC, String.valueOf(outcome.eventId()), value);
             log.info("Published event outcome to Kafka: eventId={}", outcome.eventId());
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Failed to serialize EventOutcome", e);
